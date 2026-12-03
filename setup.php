@@ -91,7 +91,7 @@ function plugin_mURLin_check_hooks()
     api_plugin_register_hook('mURLin', 'draw_navigation_text', 'mURLin_draw_navigation_text', 'setup.php');
     api_plugin_register_hook('mURLin', 'poller_bottom', 'mURLin_poller_bottom', 'setup.php');
     
-    api_plugin_register_realm('mURLin', 'mURLin.php,url_edit.php', 'Edit URL to Host Mappings', 1);
+    api_plugin_register_realm('mURLin', 'mURLin.php,url_edit.php,showpage.php,get_hosts.php,test_regex.php', 'Edit URL to Host Mappings', 1);
 }
 
 function mURLin_poller_bottom()

@@ -31,10 +31,10 @@
            
 *******************************************************************************/
 
-include_once("./scripts/functions.php");
-
 chdir('../../');
+include_once("./include/auth.php");
 include_once("./include/config.php");
+include_once("./plugins/mURLin/scripts/functions.php");
 
 
 
