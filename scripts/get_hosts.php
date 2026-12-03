@@ -34,7 +34,8 @@
 
 //include Cacti stuff
 //chdir('../../');
-include_once(dirname(__FILE__) . "/../../../include/global.php");
+chdir(dirname(__FILE__) . '/../../../');
+include_once('./include/auth.php');
 
 /* set default action */
 if (!isset($_REQUEST["action"])) { $_REQUEST["action"] = ""; }

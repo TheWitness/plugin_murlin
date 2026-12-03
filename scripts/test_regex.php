@@ -32,7 +32,9 @@
            
 *******************************************************************************/
 
-include_once 'functions.php';
+chdir(dirname(__FILE__) . '/../../../');
+include_once('./include/auth.php');
+include_once('./plugins/mURLin/scripts/functions.php');
 
 $regex = $_GET['regex'];
 $url = $_GET['url'];
