@@ -135,7 +135,7 @@ function EditHost()
     
     // $Result is our row display on the form
     if ($id != "NEW")
-        $id = $result['id'];
+        $id = html_escape($result['id']);
    
     if ($id == "NEW")
     {
@@ -152,16 +152,16 @@ function EditHost()
     }
     else
     {
-        $url = $result['url'];
+        $url = html_escape($result['url']);
         $timeout = $result['timeout'];
-        $text_match = $result['text_match'];
-        $host_id = $result['host_id'];
-        $hostname = $result['hostname'];
-        $DNS = $result['dns'];
+        $text_match = html_escape($result['text_match']);
+        $host_id = html_escape($result['host_id']);
+        $hostname = html_escape($result['hostname']);
+        $DNS = html_escape($result['dns']);
         $proxyserver = $result['proxyserver'] > 0 ? "checked" : "";
-        $proxyaddress = $result['proxyaddress'];
-        $proxyusername = $result['proxyusername'];
-        $proxypassword = $result['proxypassword'];
+        $proxyaddress = html_escape($result['proxyaddress']);
+        $proxyusername = html_escape($result['proxyusername']);
+        $proxypassword = html_escape($result['proxypassword']);
     }
     
     
@@ -194,8 +194,6 @@ function EditHost()
     
     mURLin_CreateFormSubHeader("Text Matching");
     
-    $escaped = htmlspecialchars($text_match);
-    $escapedurl = htmlspecialchars($url);
     $text_details[] = array('name' => 'Text to Match',
                               'description' => 'The text within a webpage to check for each time the scan is run. The match is done using the php function preg_match. <br/><br/>Example:<br/>/Welcome to the site/<br/><br/><strong>Note that the expression should be enclosed in / as above.</strong><br/><br/>See <a href="http://php.net/manual/en/function.preg-match.php" target="_blank">this regex tutorial</a> for more examples.',
                               'form' => "<br/><textarea name='text_match' id='text_match' rows='10' cols='50'>$text_match</textarea> <br/><br/>
