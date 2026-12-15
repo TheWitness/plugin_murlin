@@ -36,11 +36,11 @@ include_once(dirname(__FILE__) . "/../../lib/utility.php");
 include_once(dirname(__FILE__) . "/scripts/functions.php");
 
 // Perform upgrade if needed
-plugin_mURLin_upgrade();
+plugin_mURLin_check_upgrade(false);
 
 function plugin_mURLin_install()
 {
-    plugin_mURLin_check_hooks();
+    plugin_mURLin_setup_hooks();
 	
     mURLin_setup_tables();
     $profile_id = db_fetch_cell('SELECT id FROM data_source_profiles ORDER BY `default` DESC LIMIT 1');
@@ -49,7 +49,14 @@ function plugin_mURLin_install()
 
 function plugin_mURLin_uninstall()
 {
-    // nothing to do
+    // Cacti drops created tables before undoing column additions. Only
+    // discard column records for tables Cacti will drop in this uninstall.
+    db_execute("DELETE cols FROM plugin_db_changes AS cols
+        INNER JOIN plugin_db_changes AS tables_created
+        ON tables_created.plugin = cols.plugin AND tables_created.`table` = cols.`table`
+        WHERE cols.plugin = 'mURLin' AND cols.method = 'addcolumn'
+        AND tables_created.method = 'create'
+        AND cols.`table` IN ('plugin_mURLin_index', 'plugin_mURLin_cache')");
 }
 
 function plugin_mURLin_check_config()
@@ -65,11 +72,16 @@ function plugin_mURLin_upgrade()
     return true;
 }
 
-function plugin_mURLin_check_upgrade()
+function plugin_mURLin_check_upgrade($repair = true)
 {
     $installed_version = GetInstalledVersion(); // As reported by DB
     $new_version = GetNewVersion();             // As reported by install files
          
+    // Cacti loads setup.php before it creates the plugin record on a fresh install.
+    if (!$installed_version) {
+        return;
+    }
+
     if ($installed_version != $new_version)
     {
         
@@ -78,20 +90,37 @@ function plugin_mURLin_check_upgrade()
         $profile_id = db_fetch_cell('SELECT id FROM data_source_profiles ORDER BY `default` DESC LIMIT 1');
         import_xml_data(mURLin_returnXML(), true, $profile_id);
         
-        plugin_mURLin_check_hooks();
+        plugin_mURLin_setup_hooks(api_plugin_is_enabled('mURLin'));
         
         db_execute("UPDATE plugin_config SET version='$new_version' WHERE directory='mURLin'");
+    } elseif ($repair && !db_fetch_cell("SELECT COUNT(*) FROM plugin_hooks WHERE name='mURLin'")) {
+        // Earlier installs could record this version without registering any hooks.
+        plugin_mURLin_setup_hooks(api_plugin_is_enabled('mURLin'));
     }
 }
 
-function plugin_mURLin_check_hooks()
+function plugin_mURLin_setup_hooks($enabled = false)
 {
     api_plugin_register_hook('mURLin', 'top_header_tabs','mURLin_show_tab', 'setup.php');
     api_plugin_register_hook('mURLin', 'top_graph_header_tabs', 'mURLin_show_tab', 'setup.php');
     api_plugin_register_hook('mURLin', 'draw_navigation_text', 'mURLin_draw_navigation_text', 'setup.php');
     api_plugin_register_hook('mURLin', 'poller_bottom', 'mURLin_poller_bottom', 'setup.php');
     
-    api_plugin_register_realm('mURLin', 'mURLin.php,url_edit.php', 'Edit URL to Host Mappings', 1);
+    if ($enabled) {
+        api_plugin_enable_hooks('mURLin');
+    }
+
+    // A default grant also includes the current session. During recovery,
+    // restore only the configured admin and leave any existing grants alone.
+    $admin = read_config_option('admin_user');
+    $grant = !isset($_SESSION['sess_user_id']) || $_SESSION['sess_user_id'] == $admin;
+    $missing = !$grant && !db_fetch_cell("SELECT id FROM plugin_realms WHERE plugin='mURLin'");
+    api_plugin_register_realm('mURLin', 'mURLin.php,url_edit.php', 'Edit URL to Host Mappings', $grant);
+    if ($missing && $admin) {
+        db_execute_prepared("INSERT IGNORE INTO user_auth_realm (user_id, realm_id)
+            SELECT ?, id + 100 FROM plugin_realms
+            WHERE plugin='mURLin' AND file='mURLin.php,url_edit.php'", array($admin));
+    }
 }
 
 function mURLin_poller_bottom()
