@@ -34,6 +34,7 @@
 chdir('../../');
 include_once("./include/auth.php");
 include_once("./include/config.php");
+include_once("./plugins/mURLin/scripts/functions.php");
 
 $_SESSION['custom']=false;
 
@@ -92,22 +93,14 @@ function SaveHost()
     else
     {
         
-        // Existing entry
-        $sql = "UPDATE plugin_mURLin_index SET host_id = $selected_host, url = '$url', text_match = '$text_match', timeout = $timeout, proxyserver = $proxyserver, proxyaddress = '$proxyaddress', proxyusername = '$proxyusername', proxypassword = '$proxypassword'  WHERE id = $indexid";
-        
-        // Insert into the database
-        db_execute($sql);
-               
-        header( "Location: mURLin.php?id=$id" );
+        $sql = "UPDATE plugin_mURLin_index SET host_id = ?, url = ?, text_match = ?, timeout = ?,
+            proxyserver = ?, proxyaddress = ?, proxyusername = ?, proxypassword = ? WHERE id = ?";
+        db_execute_prepared($sql, array($selected_host, $url, $text_match, $timeout,
+            $proxyserver, $proxyaddress, $proxyusername, $proxypassword, $indexid));
+
+        header("Location: mURLin.php?id=$indexid");
     }
     
-}
-//
-function mURLin_includejavascript($filepath)
-{
-    print '<script type="text/javascript">';
-    include("$filepath");
-    print '</script>';
 }
 
 function EditHost()
